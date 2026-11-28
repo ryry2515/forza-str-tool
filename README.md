@@ -1,0 +1,75 @@
+<p align="center"><img src="docs/banner.svg" alt="forza-str-tool: read, search, diff and edit Forza Horizon 1 .str string tables" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/ryry2515/forza-str-tool/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/ryry2515/forza-str-tool/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab">
+  <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
+</p>
+
+Forza Horizon 1 keeps its text (car names, menu labels) in `.str` files. This is a small command-line tool to **read, search, compare and edit** them, so you can rename a car or translate a menu without a hex editor. One Python file, no dependencies.
+
+> You need your own copy of the game. Nothing from the game is in this repository. Keep a backup of any file you change.
+
+## Quick start
+
+```
+python forza_str.py dump cars.str                 # list every key, identifier and text
+python forza_str.py search cars.str "ford focus"  # find by text, identifier or key
+python forza_str.py set cars.str 41 "Focus RS" -o cars_new.str
+```
+
+Or install it to get a `forza-str` command: `pip install .`
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `info FILE` | Entry count, key range, longest text |
+| `dump FILE [--format table\|json\|csv]` | Print every entry |
+| `search FILE TEXT` | Case-insensitive search in text and identifiers, or an exact key. Exit code 1 when nothing matches |
+| `set FILE KEY "text" -o OUT` | Change one entry |
+| `export FILE OUT.json` / `OUT.csv` | Save all entries for editing in a spreadsheet or editor |
+| `import FILE EDITS -o OUT` | Apply a JSON or CSV of `key,text` edits. If any key is unknown, **nothing is written** |
+| `diff A B` | Show added, removed and changed entries. Exit code 1 when they differ |
+
+### Bulk editing
+
+```
+python forza_str.py export cars.str cars.csv      # edit the "text" column in a spreadsheet
+python forza_str.py import cars.str cars.csv -o cars_new.str
+python forza_str.py diff cars.str cars_new.str    # check exactly what changed
+```
+
+Only the **text** of existing keys changes. Identifiers, keys and order are kept, and an unchanged table is written back byte for byte.
+
+## Use it as a library
+
+```python
+import forza_str as fs
+
+entries = fs.parse(open("cars.str", "rb").read())
+hits = fs.search(entries, "focus")
+new, missing = fs.apply_edits(entries, {41: "Focus RS"})
+open("cars_new.str", "wb").write(fs.build(new))
+```
+
+## The format
+
+Big-endian. `"LSB2"`, then three header words and a table of four chunk offsets: the **text** chunk (key to UTF-16 string), the **names** chunk (key to ASCII identifier such as `IDS_DisplayName_41`), an unused slot, and the **order** chunk. Keys are unsigned 16-bit numbers. The writer here produces the same bytes as the string-table code in [ForzaPartTool](https://github.com/ryry2515/ForzaPartTool), which round-trips the game's own tables.
+
+## Tests
+
+```
+pip install pytest
+python -m pytest tests
+```
+
+The tests build tables in memory, so they need no game files. They cover round trips, damaged files, search, edits, diff and every command.
+
+## Related
+
+- [ForzaPartTool](https://github.com/ryry2515/ForzaPartTool): desktop editor for FH1 cars
+- [forza-xds-tool](https://github.com/ryry2515/forza-xds-tool): FH1 texture viewer and converter
+
+Licence: MIT. Not affiliated with Microsoft, Turn 10 or Playground Games.
