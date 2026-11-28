@@ -1,0 +1,18 @@
+[project]
+name = "forza-str-tool"
+version = "0.1.0"
+description = "Read, search, diff and edit Forza Horizon 1 .str string tables (LSB2)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+forza-str = "forza_str:main"
+
+[tool.setuptools]
+py-modules = ["forza_str"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
