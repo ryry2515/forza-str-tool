@@ -196,9 +196,9 @@ def run(path: str | None = None) -> None:
             m.edits.pop(int(sel[0]), None)
             refresh()
 
-    ui.add_header(root, "Forza String Editor", "Change the text in your Forza Horizon 1 string tables")
-    bar = ttk.Frame(root, padding=(10, 10, 10, 6))
+    bar = ttk.Frame(root, padding=(10, 8, 10, 6))
     bar.pack(fill="x")
+    ui.brand(bar, "Forza String Editor").pack(side="left")
     for label, cmd in (("Open...", open_file), ("Save", save), ("Save as...", save_as), ("Export CSV...", export_csv), ("Undo change", revert)):
         ttk.Button(bar, text=label, command=cmd, style="Accent.TButton" if label == "Open..." else "TButton").pack(side="left", padx=(0, 6))
     ttk.Label(bar, text="Search").pack(side="left", padx=(12, 4))
