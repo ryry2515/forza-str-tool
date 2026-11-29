@@ -1,6 +1,6 @@
 [project]
 name = "forza-str-tool"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read, search, diff and edit Forza Horizon 1 .str string tables (LSB2)"
 readme = "README.md"
 requires-python = ">=3.10"

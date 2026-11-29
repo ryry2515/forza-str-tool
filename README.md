@@ -11,6 +11,10 @@ Forza Horizon 1 keeps its text (car names, menu labels) in `.str` files. This is
 
 > You need your own copy of the game. Nothing from the game is in this repository. Keep a backup of any file you change.
 
+## Works on Windows, macOS and Linux
+
+It is one Python file with no dependencies, so it runs anywhere Python 3.10 or newer does. The tests run on all three in GitHub Actions.
+
 ## Quick start
 
 ```
@@ -19,18 +23,23 @@ python forza_str.py search cars.str "ford focus"  # find by text, identifier or 
 python forza_str.py set cars.str 41 "Focus RS" -o cars_new.str
 ```
 
-Or install it to get a `forza-str` command: `pip install .`
+Or install it to get a `forza-str` command: `pip install "forza-str-tool @ git+https://github.com/ryry2515/forza-str-tool"`
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `info FILE` | Entry count, key range, longest text |
+| `info FILE` | Entry count, key range, longest text and the most common identifier groups |
 | `dump FILE [--format table\|json\|csv]` | Print every entry |
-| `search FILE TEXT` | Case-insensitive search in text and identifiers, or an exact key. Exit code 1 when nothing matches |
+| `search FILE TEXT [--regex]` | Case-insensitive search in text and identifiers, or an exact key. Exit code 1 when nothing matches |
+| `find FOLDER TEXT [--regex]` | Search **every `.str` under a folder**: which table holds this string? |
 | `set FILE KEY "text" -o OUT` | Change one entry |
-| `export FILE OUT.json` / `OUT.csv` | Save all entries for editing in a spreadsheet or editor |
-| `import FILE EDITS -o OUT` | Apply a JSON or CSV of `key,text` edits. If any key is unknown, **nothing is written** |
+| `add FILE KEY IDENTIFIER "text" -o OUT` | Append a new entry (refuses a key or identifier that already exists) |
+| `replace FILE FIND REPL [-i] [--regex] [--dry-run] -o OUT` | Find and replace inside the texts. `--dry-run` shows what would change and writes nothing |
+| `export FILE OUT.json` / `.csv` / `.tsv` | Save all entries for editing in a spreadsheet or editor |
+| `import FILE EDITS -o OUT` | Apply a JSON, CSV or TSV of `key,text` edits. If any key is unknown, **nothing is written** |
+| `merge BASE OTHER -o OUT [--overwrite]` | Bring entries from another table: new keys are appended, existing ones kept (or replaced with `--overwrite`) |
+| `validate FILE...` | Check tables for duplicate identifiers, ordinal gaps and control characters. Exit code 1 on problems |
 | `diff A B` | Show added, removed and changed entries. Exit code 1 when they differ |
 
 ### Bulk editing
@@ -41,7 +50,17 @@ python forza_str.py import cars.str cars.csv -o cars_new.str
 python forza_str.py diff cars.str cars_new.str    # check exactly what changed
 ```
 
-Only the **text** of existing keys changes. Identifiers, keys and order are kept, and an unchanged table is written back byte for byte.
+### Renaming and translating
+
+```
+python forza_str.py replace cars.str "Ford" "Ford Motor Co." --dry-run     # preview
+python forza_str.py replace cars.str "Ford" "Ford Motor Co." -o cars_new.str
+python forza_str.py find "C:\\game\\media\\stringtables" "focus st"        # which file has it?
+python forza_str.py merge translated.str updated_original.str -o merged.str  # pull in strings added by a game update
+python forza_str.py validate cars_new.str                                  # sanity check before you copy it into the game
+```
+
+`set`, `import` and `replace` change only the **text** of existing keys. Identifiers, keys and order are kept, and an unchanged table is written back byte for byte. `add` and `merge` append new entries at the end.
 
 ## Use it as a library
 
@@ -51,6 +70,8 @@ import forza_str as fs
 entries = fs.parse(open("cars.str", "rb").read())
 hits = fs.search(entries, "focus")
 new, missing = fs.apply_edits(entries, {41: "Focus RS"})
+new, changed = fs.replace_text(new, "Ford", "Ford Motor Co.")
+print(fs.validate(fs.build(new)))          # {"problems": [], "notes": []}
 open("cars_new.str", "wb").write(fs.build(new))
 ```
 
@@ -65,7 +86,7 @@ pip install pytest
 python -m pytest tests
 ```
 
-The tests build tables in memory, so they need no game files. They cover round trips, damaged files, search, edits, diff and every command.
+The tests build tables in memory, so they need no game files. They cover round trips, damaged files, search, edits, replace, merge, validate, diff and every command.
 
 ## Related
 
