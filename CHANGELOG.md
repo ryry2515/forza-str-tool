@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- **Fix: `validate` no longer calls the game's own files broken.** Real tables do not number their entries 0..N-1; that is now a note, and only two entries sharing an ordinal is a problem. (Found by running it on a real `Data_Car.str`.)
+- Checked on a real table with 352 entries: export to JSON and import back is byte-identical, a single-line edit changes exactly that line, CSV export works.
+- The window has one clean toolbar row with a small logo.
+
 ## 0.3.0
 
 - **New: the Forza String Editor window** (`forza_str_gui.py`). Open a `.str`, search, double-click a line to edit it, Save / Save as (the original is kept once as `.bak`), export CSV.

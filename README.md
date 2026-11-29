@@ -47,7 +47,7 @@ Or install it to get a `forza-str` command: `pip install "forza-str-tool @ git+h
 | `export FILE OUT.json` / `.csv` / `.tsv` | Save all entries for editing in a spreadsheet or editor |
 | `import FILE EDITS -o OUT` | Apply a JSON, CSV or TSV of `key,text` edits. If any key is unknown, **nothing is written** |
 | `merge BASE OTHER -o OUT [--overwrite]` | Bring entries from another table: new keys are appended, existing ones kept (or replaced with `--overwrite`) |
-| `validate FILE...` | Check tables for duplicate identifiers, ordinal gaps and control characters. Exit code 1 on problems |
+| `validate FILE...` | Check tables for duplicate identifiers, repeated ordinals and control characters. Exit code 1 on problems |
 | `diff A B` | Show added, removed and changed entries. Exit code 1 when they differ |
 
 ### Bulk editing
