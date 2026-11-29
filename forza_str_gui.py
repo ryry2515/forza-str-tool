@@ -13,6 +13,7 @@ import sys
 import forza_str as fs
 
 TITLE = "Forza String Editor"
+__version__ = fs.__version__
 
 
 class TableModel:
