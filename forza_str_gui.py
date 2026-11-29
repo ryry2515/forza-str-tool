@@ -65,14 +65,15 @@ def run(path: str | None = None) -> None:
 
     root = tk.Tk()
     root.title(TITLE)
-    root.geometry("1000x640")
-    root.minsize(640, 360)
+    root.geometry("1180x720")
+    root.minsize(1000, 400)
     import forza_str_ui as ui
     ui.apply_theme(root)
     failures = ui.watch(root)
     state = {"path": None, "model": None}
     search = tk.StringVar()
-    status = tk.StringVar(value="Open a .str file to begin.")
+    status = tk.StringVar(value="")
+    count = tk.StringVar(value="")
 
     def refresh_title():
         m, p = state["model"], state["path"]
@@ -90,7 +91,9 @@ def run(path: str | None = None) -> None:
         for i, e in enumerate(shown):
             tag = "edited" if e.key in m.edits else ("odd" if i % 2 else "even")
             tree.insert("", "end", iid=str(e.key), values=(e.key, e.name, one_line(m.text(e))), tags=(tag,))
-        status.set(f"{len(shown)} of {len(m.entries)} lines" + (f", {len(m.edits)} changed" if m.edits else ""))
+        count.set(f"{len(shown)} of {len(m.entries)} lines" + (f"  ·  {len(m.edits)} changed" if m.edits else ""))
+        if not status.get().startswith(("Saved", "Exported")):
+            status.set(os.path.basename(state["path"]) if state["path"] else "")
         refresh_title()
 
     def load(p):
@@ -101,6 +104,7 @@ def run(path: str | None = None) -> None:
             messagebox.showerror(TITLE, f"Could not open the file:\n{exc}")
             return
         state["path"], state["model"] = p, TableModel(entries)
+        status.set(os.path.basename(p))
         search.set("")
         refresh()
 
@@ -170,11 +174,17 @@ def run(path: str | None = None) -> None:
         win = tk.Toplevel(root)
         win.title(f"Edit {entry.name}")
         win.transient(root)
-        win.geometry("560x300")
-        ttk.Label(win, text=f"Key {entry.key}   {entry.name}", padding=8).pack(anchor="w")
+        win.configure(bg=ui.pal()["bg"])
+        win.geometry("600x340")
+        ui.dark_titlebar(win)
+        head = ttk.Frame(win, padding=(16, 14, 16, 8))
+        head.pack(fill="x")
+        ttk.Label(head, text=entry.name, style="Title.TLabel").pack(anchor="w")
+        ttk.Label(head, text=f"Key {entry.key}", style="Muted.TLabel").pack(anchor="w")
         box = tk.Text(win, wrap="word", height=8, undo=True)
+        ui.style_text(box)
         box.insert("1.0", m.text(entry))
-        box.pack(fill="both", expand=True, padx=8)
+        box.pack(fill="both", expand=True, padx=16)
         box.focus_set()
 
         def ok():
@@ -184,10 +194,12 @@ def run(path: str | None = None) -> None:
             if tree.exists(str(key)):
                 tree.selection_set(str(key))
 
-        row = ttk.Frame(win, padding=8)
+        row = ttk.Frame(win, padding=(16, 12, 16, 16))
         row.pack(fill="x")
-        ttk.Button(row, text="Cancel", command=win.destroy).pack(side="right")
-        ttk.Button(row, text="OK", command=ok).pack(side="right", padx=6)
+        ttk.Button(row, text="Save change", style="Accent.TButton", command=ok).pack(side="right")
+        ttk.Button(row, text="Cancel", command=win.destroy).pack(side="right", padx=(0, 8))
+        win.bind("<Escape>", lambda _e: win.destroy())
+        win.bind("<Control-Return>", lambda _e: ok())
 
     def revert():
         m = state["model"]
@@ -196,33 +208,53 @@ def run(path: str | None = None) -> None:
             m.edits.pop(int(sel[0]), None)
             refresh()
 
-    bar = ttk.Frame(root, padding=(10, 8, 10, 6))
+    bar = ttk.Frame(root, padding=(16, 12, 16, 12))
     bar.pack(fill="x")
     ui.brand(bar, "Forza String Editor").pack(side="left")
-    for label, cmd in (("Open...", open_file), ("Save", save), ("Save as...", save_as), ("Export CSV...", export_csv), ("Undo change", revert)):
-        ttk.Button(bar, text=label, command=cmd, style="Accent.TButton" if label == "Open..." else "TButton").pack(side="left", padx=(0, 6))
-    ttk.Label(bar, text="Search").pack(side="left", padx=(12, 4))
-    ttk.Entry(bar, textvariable=search, width=34).pack(side="left")
+    for label, cmd in (("Open…", open_file), ("Save", save), ("Save as…", save_as), ("Export CSV…", export_csv), ("Undo change", revert)):
+        ttk.Button(bar, text=label, command=cmd, style="Accent.TButton" if label == "Open…" else "TButton").pack(side="left", padx=(0, 8))
+    mode_button = ttk.Button(bar, text="Light" if ui.pal()["bg"] < "#808080" else "Dark", command=lambda: ui.toggle(root))
+    mode_button.pack(side="right")
+    box_ = ttk.Frame(bar)
+    box_.pack(side="left", fill="x", expand=True, padx=(8, 10))
+    ttk.Label(box_, text="Search", style="Muted.TLabel").pack(side="left", padx=(0, 8))
+    field = ttk.Entry(box_, textvariable=search)
+    field.pack(side="left", fill="x", expand=True)
     search.trace_add("write", refresh)
+    ttk.Separator(root, orient="horizontal").pack(fill="x")
 
     frame = ttk.Frame(root)
-    frame.pack(fill="both", expand=True, padx=6)
+    frame.pack(fill="both", expand=True)
     tree = ttk.Treeview(frame, columns=("key", "name", "text"), show="headings", selectmode="browse")
-    for col, title, width in (("key", "Key", 70), ("name", "Identifier", 260), ("text", "Text (double-click to edit)", 620)):
-        tree.heading(col, text=title)
+    for col, title, width in (("key", "KEY", 80), ("name", "IDENTIFIER", 270), ("text", "TEXT  ·  double-click a line to edit", 620)):
+        tree.heading(col, text=title, anchor="w")
         tree.column(col, width=width, anchor="w", stretch=(col == "text"))
-    tree.tag_configure("even", background="#ffffff")
-    tree.tag_configure("odd", background="#faf4fb")
-    tree.tag_configure("edited", background="#ffe9a8")
+    ui.style_tree(tree)
     scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=scroll.set)
     tree.pack(side="left", fill="both", expand=True)
     scroll.pack(side="right", fill="y")
-    hint = ttk.Label(frame, justify="center", foreground="#8a8a92", font=("TkDefaultFont", 12),
-                     text="Open a .str file from your Forza Horizon 1 game to begin.\n\nSearch it, double-click a line to change its text,\nthen Save as.")
+    hint = ttk.Frame(frame, style="Surface.TFrame")
+    ttk.Label(hint, text="No file open", style="SurfaceHero.TLabel").pack()
+    ttk.Label(hint, text="Open a .str string table from your Forza Horizon 1 game.\nSearch it, double-click a line to change its text, then save.",
+              style="SurfaceMuted.TLabel", justify="center").pack(pady=(8, 18))
+    ttk.Button(hint, text="Open…", style="Accent.TButton", command=open_file).pack()
     tree.bind("<Double-1>", edit)
     tree.bind("<Return>", edit)
-    ttk.Label(root, textvariable=status, padding=(10, 6)).pack(fill="x")
+    ttk.Separator(root, orient="horizontal").pack(fill="x")
+    foot = ttk.Frame(root, padding=(16, 8))
+    foot.pack(fill="x")
+    ttk.Label(foot, textvariable=status, style="Muted.TLabel").pack(side="left")
+    ttk.Label(foot, textvariable=count, style="Muted.TLabel").pack(side="right")
+
+    def recolor():
+        ui.style_tree(tree)
+        mode_button.configure(text="Light" if ui.pal()["bg"] < "#808080" else "Dark")
+        refresh()
+
+    ui.on_change(recolor)
+    root.bind("<Control-o>", lambda _e: open_file())
+    root.bind("<Control-s>", lambda _e: save())
     refresh()
 
     def on_close():
