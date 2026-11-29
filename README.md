@@ -15,6 +15,14 @@ Forza Horizon 1 keeps its text (car names, menu labels) in `.str` files. This is
 
 It is one Python file with no dependencies, so it runs anywhere Python 3.10 or newer does. The tests run on all three in GitHub Actions.
 
+## The window
+
+Prefer clicking to typing? Open **Forza String Editor**: open a `.str` file, search it, double-click a line to change its text, then Save as. Edited lines are highlighted, and Save keeps the original once as `.bak`.
+
+- **Windows:** download `ForzaStrTool-<version>-windows.zip` from [Releases](https://github.com/ryry2515/forza-str-tool/releases/latest), unzip it and double-click `ForzaStrTool.exe`. No Python needed.
+- **Mac (Apple Silicon):** download `ForzaStrTool-<version>-macos-arm64.zip`, unzip it and open the app. The first time, right-click it and choose Open (the app is not signed by Apple).
+- **Anywhere with Python:** `python forza_str_gui.py` (needs Tk; `pip install` gives a `forza-str-gui` command).
+
 ## Quick start
 
 ```
