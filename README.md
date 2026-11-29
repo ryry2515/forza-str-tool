@@ -11,6 +11,10 @@ Forza Horizon 1 keeps its text (car names, menu labels) in `.str` files. This is
 
 > You need your own copy of the game. Nothing from the game is in this repository. Keep a backup of any file you change.
 
+## Works on Windows, macOS and Linux
+
+It is one Python file with no dependencies, so it runs anywhere Python 3.10 or newer does. The tests run on all three in GitHub Actions.
+
 ## Quick start
 
 ```
@@ -19,7 +23,7 @@ python forza_str.py search cars.str "ford focus"  # find by text, identifier or 
 python forza_str.py set cars.str 41 "Focus RS" -o cars_new.str
 ```
 
-Or install it to get a `forza-str` command: `pip install .`
+Or install it to get a `forza-str` command: `pip install "forza-str-tool @ git+https://github.com/ryry2515/forza-str-tool"`
 
 ## Commands
 
