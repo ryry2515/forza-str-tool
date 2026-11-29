@@ -67,6 +67,9 @@ def run(path: str | None = None) -> None:
     root.title(TITLE)
     root.geometry("1000x640")
     root.minsize(640, 360)
+    import forza_str_ui as ui
+    ui.apply_theme(root)
+    failures = ui.watch(root)
     state = {"path": None, "model": None}
     search = tk.StringVar()
     status = tk.StringVar(value="Open a .str file to begin.")
@@ -80,11 +83,13 @@ def run(path: str | None = None) -> None:
         tree.delete(*tree.get_children())
         m = state["model"]
         if not m:
+            hint.place(relx=0.5, rely=0.38, anchor="center")
             return
+        hint.place_forget()
         shown = m.rows(search.get())
-        for e in shown:
-            tree.insert("", "end", iid=str(e.key), values=(e.key, e.name, one_line(m.text(e))),
-                        tags=("edited",) if e.key in m.edits else ())
+        for i, e in enumerate(shown):
+            tag = "edited" if e.key in m.edits else ("odd" if i % 2 else "even")
+            tree.insert("", "end", iid=str(e.key), values=(e.key, e.name, one_line(m.text(e))), tags=(tag,))
         status.set(f"{len(shown)} of {len(m.entries)} lines" + (f", {len(m.edits)} changed" if m.edits else ""))
         refresh_title()
 
@@ -191,10 +196,11 @@ def run(path: str | None = None) -> None:
             m.edits.pop(int(sel[0]), None)
             refresh()
 
-    bar = ttk.Frame(root, padding=6)
+    ui.add_header(root, "Forza String Editor", "Change the text in your Forza Horizon 1 string tables")
+    bar = ttk.Frame(root, padding=(10, 10, 10, 6))
     bar.pack(fill="x")
     for label, cmd in (("Open...", open_file), ("Save", save), ("Save as...", save_as), ("Export CSV...", export_csv), ("Undo change", revert)):
-        ttk.Button(bar, text=label, command=cmd).pack(side="left", padx=(0, 6))
+        ttk.Button(bar, text=label, command=cmd, style="Accent.TButton" if label == "Open..." else "TButton").pack(side="left", padx=(0, 6))
     ttk.Label(bar, text="Search").pack(side="left", padx=(12, 4))
     ttk.Entry(bar, textvariable=search, width=34).pack(side="left")
     search.trace_add("write", refresh)
@@ -205,14 +211,19 @@ def run(path: str | None = None) -> None:
     for col, title, width in (("key", "Key", 70), ("name", "Identifier", 260), ("text", "Text (double-click to edit)", 620)):
         tree.heading(col, text=title)
         tree.column(col, width=width, anchor="w", stretch=(col == "text"))
+    tree.tag_configure("even", background="#ffffff")
+    tree.tag_configure("odd", background="#faf4fb")
     tree.tag_configure("edited", background="#ffe9a8")
     scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=scroll.set)
     tree.pack(side="left", fill="both", expand=True)
     scroll.pack(side="right", fill="y")
+    hint = ttk.Label(frame, justify="center", foreground="#8a8a92", font=("TkDefaultFont", 12),
+                     text="Open a .str file from your Forza Horizon 1 game to begin.\n\nSearch it, double-click a line to change its text,\nthen Save as.")
     tree.bind("<Double-1>", edit)
     tree.bind("<Return>", edit)
-    ttk.Label(root, textvariable=status, padding=(8, 4)).pack(fill="x")
+    ttk.Label(root, textvariable=status, padding=(10, 6)).pack(fill="x")
+    refresh()
 
     def on_close():
         if confirm_discard():
@@ -222,6 +233,7 @@ def run(path: str | None = None) -> None:
     if path:
         load(path)
     root.mainloop()
+    ui.finish(failures)
 
 
 def main() -> None:

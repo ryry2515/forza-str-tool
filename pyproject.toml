@@ -14,7 +14,7 @@ forza-str = "forza_str:main"
 forza-str-gui = "forza_str_gui:main"
 
 [tool.setuptools]
-py-modules = ["forza_str", "forza_str_gui"]
+py-modules = ["forza_str", "forza_str_gui", "forza_str_ui"]
 
 [build-system]
 requires = ["setuptools>=61"]

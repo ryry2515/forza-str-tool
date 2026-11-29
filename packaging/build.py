@@ -5,10 +5,11 @@
 
 Windows: <NAME>-<version>-windows.zip (the .exe, README.txt, LICENSE).
 macOS:   <NAME>-<version>-macos-<arch>.zip (the .app, README.txt, LICENSE). Not code-signed.
-Also writes <zip>.sha256. --smoke starts the built program for a few seconds and fails if it exits.
+Also writes <zip>.sha256. --smoke runs the built program in self-check mode and fails if it errors.
 """
 import argparse
 import hashlib
+import os
 import platform
 import shutil
 import subprocess
@@ -51,6 +52,15 @@ Source and notes: https://github.com/ryry2515/forza-str-tool  (MIT license)
 """
 
 
+def smoke_args(out):
+    """A small sample table so the self-check also fills the list."""
+    import forza_str as fs
+    sample = Path(out) / "sample.str"
+    sample.parent.mkdir(parents=True, exist_ok=True)
+    sample.write_bytes(fs.build([fs.Entry(1, "Ford Focus ST", "IDS_DisplayName_1", 0), fs.Entry(2, "Audi RS4", "IDS_DisplayName_2", 1)]))
+    return [str(sample)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default=forza_str_gui.__version__)
@@ -74,13 +84,18 @@ def main():
     pi.run(args)
     program = dist / (f"{NAME}.exe" if win else f"{NAME}.app")
     if a.smoke:
+        # Self-check: the window opens, draws itself, closes itself and exits 0 (1 if anything raised inside it).
         exe = program if win else program / "Contents" / "MacOS" / NAME
-        proc = subprocess.Popen([str(exe)])
-        time.sleep(8)
-        if proc.poll() is not None:
-            raise SystemExit(f"The program exited after less than 8 seconds (code {proc.returncode}).")
-        proc.terminate()
-        print("smoke test: the program started and stayed open")
+        env = dict(os.environ, FORZA_GUI_SELFTEST="1")
+        proc = subprocess.Popen([str(exe), *smoke_args(out)], env=env)
+        try:
+            code = proc.wait(timeout=90)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            raise SystemExit("The program did not close itself within 90 seconds in self-check mode.")
+        if code != 0:
+            raise SystemExit(f"Self-check failed (exit code {code}).")
+        print("smoke test: the window opened, drew itself and closed without errors")
     stage = out / "stage" / NAME
     stage.mkdir(parents=True)
     (stage / "README.txt").write_text((README_WIN if win else README_MAC).format(version=a.version), encoding="utf-8")

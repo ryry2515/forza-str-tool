@@ -15,6 +15,7 @@ on:
       - "packaging/**"
       - "forza_str.py"
       - "forza_str_gui.py"
+      - "forza_str_ui.py"
 
 permissions:
   contents: read
