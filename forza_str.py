@@ -35,7 +35,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 
 class StrError(ValueError):
@@ -224,8 +224,11 @@ def validate(data: bytes) -> dict[str, list[str]]:
     for name, n in Counter(e.name for e in ents).items():
         if n > 1:
             problems.append(f"identifier {name!r} is used by {n} entries")
-    if sorted(e.ordinal for e in ents) != list(range(len(ents))):
-        problems.append("ordinals are not 0..N-1 without gaps or repeats")
+    ords = sorted(e.ordinal for e in ents)
+    if len(set(ords)) != len(ords):
+        problems.append("two entries share the same ordinal")
+    elif ords != list(range(len(ents))):
+        notes.append("ordinals are not 0..N-1 without gaps (normal for the game's own files; they are kept as they are)")
     for e in ents:
         if not e.name:
             problems.append(f"key {e.key} has an empty identifier")

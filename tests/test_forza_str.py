@@ -171,10 +171,18 @@ def test_validate_clean_table_and_notes():
 def test_validate_finds_problems():
     ents = sample()
     ents[1] = fs.Entry(7, "bad\x01text", "IDS_DisplayName_1", 1)               # control char + duplicate identifier
-    ents[2] = fs.Entry(300, "ok", "IDS_DisplayName_300", 9)                    # ordinal gap
+    ents[2] = fs.Entry(300, "ok", "IDS_DisplayName_300", 1)                    # same ordinal as another entry
     problems = fs.validate(fs.build(ents))["problems"]
     joined = " ".join(problems)
-    assert "control character" in joined and "identifier" in joined and "ordinals" in joined
+    assert "control character" in joined and "identifier" in joined and "same ordinal" in joined
+
+
+def test_validate_treats_ordinal_gaps_as_a_note_not_a_problem():
+    # the game's own tables are not numbered 0..N-1: an unmodified real file must not be reported as broken
+    ents = [fs.Entry(1, "a", "IDS_A_1", 3), fs.Entry(2, "b", "IDS_B_2", 10), fs.Entry(3, "c", "IDS_C_3", 11)]
+    res = fs.validate(fs.build(ents))
+    assert res["problems"] == []
+    assert any("ordinals" in n for n in res["notes"])
 
 
 def test_prefix_counts():
