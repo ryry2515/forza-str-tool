@@ -10,8 +10,11 @@ dependencies = []
 [project.scripts]
 forza-str = "forza_str:main"
 
+[project.gui-scripts]
+forza-str-gui = "forza_str_gui:main"
+
 [tool.setuptools]
-py-modules = ["forza_str"]
+py-modules = ["forza_str", "forza_str_gui"]
 
 [build-system]
 requires = ["setuptools>=61"]
