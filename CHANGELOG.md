@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New look for the window.** Dark by default (with a Light/Dark button that is remembered), system font, flat surfaces, thin separators, a blue accent, a dark title bar on Windows, an empty-state screen with an Open button, and a roomier edit dialog (Esc cancels, Ctrl+Enter saves). Ctrl+O and Ctrl+S work. `FORZA_STR_THEME=light` or `dark` forces a look.
+
 ## 0.3.1
 
 - **Fix: `validate` no longer calls the game's own files broken.** Real tables do not number their entries 0..N-1; that is now a note, and only two entries sharing an ordinal is a problem. (Found by running it on a real `Data_Car.str`.)
