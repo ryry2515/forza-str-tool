@@ -23,6 +23,8 @@ Prefer clicking to typing? Open **Forza String Editor**: open a `.str` file, sea
 - **Mac (Apple Silicon):** download `ForzaStrTool-<version>-macos-arm64.zip`, unzip it and open the app. The first time, right-click it and choose Open (the app is not signed by Apple).
 - **Anywhere with Python:** `python forza_str_gui.py` (needs Tk; `pip install` gives a `forza-str-gui` command).
 
+Windows may show **"Windows protected your PC"** because the program is not code-signed (a signing certificate costs money). Click **More info**, then **Run anyway**. To be sure the file is the real one, compare its SHA-256 with the `.sha256` file on the Releases page.
+
 ## Quick start
 
 ```
